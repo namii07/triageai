@@ -1,0 +1,56 @@
+.admin-complaints-page h1 {
+  margin-bottom: 30px;
+  color: #000000;
+  font-size: 28px;
+}
+
+.search-input {
+  grid-column: 1 / -1;
+}
+
+.id-cell {
+  font-family: monospace;
+  font-size: 12px;
+  color: #666666;
+}
+
+.title-cell {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sla-badge {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.row-breached {
+  background-color: #FFEBEE !important;
+}
+
+.row-breached:hover {
+  background-color: #FFCDD2 !important;
+}
+
+.btn-view {
+  padding: 6px 12px;
+  background-color: #000000;
+  color: #FFFFFF;
+  border: none;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-view:hover {
+  background-color: #333333;
+}
+
+.status-escalated {
+  background-color: #FFEBEE;
+  color: #D32F2F;
+  border-color: #D32F2F;
+  font-weight: 700;
+}

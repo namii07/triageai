@@ -1,0 +1,140 @@
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: #F5F5F5;
+}
+
+.admin-sidebar {
+  width: 260px;
+  background-color: #000000;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+  left: 0;
+  top: 0;
+  border-right: 2px solid #1A1A1A;
+}
+
+.sidebar-header {
+  padding: 25px 20px;
+  border-bottom: 1px solid #333333;
+}
+
+.sidebar-header h2 {
+  margin: 0 0 8px 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.admin-role {
+  margin: 0;
+  font-size: 12px;
+  color: #AAAAAA;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 20px 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 15px 20px;
+  color: #FFFFFF;
+  text-decoration: none;
+  transition: all 0.3s;
+  border-left: 3px solid transparent;
+}
+
+.nav-item:hover {
+  background-color: #1A1A1A;
+  border-left-color: #FFFFFF;
+}
+
+.nav-item.active {
+  background-color: #1A1A1A;
+  border-left-color: #FFFFFF;
+  font-weight: 600;
+}
+
+.nav-icon {
+  font-size: 20px;
+  margin-right: 12px;
+}
+
+.nav-label {
+  font-size: 15px;
+}
+
+.sidebar-footer {
+  padding: 20px;
+  border-top: 1px solid #333333;
+}
+
+.user-info {
+  margin-bottom: 15px;
+}
+
+.user-name {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.user-email {
+  margin: 0 0 4px 0;
+  font-size: 12px;
+  color: #AAAAAA;
+}
+
+.user-dept {
+  margin: 0;
+  font-size: 11px;
+  color: #888888;
+  text-transform: uppercase;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 10px;
+  background-color: #FFFFFF;
+  color: #000000;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.logout-btn:hover {
+  background-color: #E0E0E0;
+}
+
+.admin-content {
+  margin-left: 260px;
+  flex: 1;
+  padding: 30px;
+  min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .admin-sidebar {
+    width: 200px;
+  }
+
+  .admin-content {
+    margin-left: 200px;
+    padding: 20px;
+  }
+
+  .nav-label {
+    font-size: 13px;
+  }
+}

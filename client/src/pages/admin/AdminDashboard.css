@@ -1,0 +1,85 @@
+.admin-dashboard-page h1 {
+  margin-bottom: 30px;
+  color: #000000;
+  font-size: 28px;
+}
+
+.urgent-panel {
+  background-color: #FFFFFF;
+  padding: 25px;
+  border: 2px solid #E0E0E0;
+  margin-bottom: 30px;
+}
+
+.urgent-panel h2 {
+  margin-bottom: 20px;
+  color: #000000;
+  font-size: 20px;
+}
+
+.urgent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.urgent-item {
+  padding: 15px;
+  border: 2px solid #E0E0E0;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.urgent-item:hover {
+  border-color: #000000;
+  background-color: #F5F5F5;
+}
+
+.urgent-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.urgent-header h4 {
+  margin: 0;
+  color: #000000;
+  font-size: 16px;
+}
+
+.urgent-details {
+  display: flex;
+  gap: 15px;
+  font-size: 13px;
+  color: #666666;
+}
+
+.urgent-sla {
+  font-weight: 600;
+}
+
+.breach-indicator {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: #D32F2F;
+  color: #FFFFFF;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.quick-actions {
+  display: flex;
+  gap: 15px;
+}
+
+.stat-warning {
+  color: #F57C00;
+}
+
+.stat-escalated {
+  color: #D32F2F;
+}
