@@ -1,11 +1,15 @@
-const cloudinary = require('cloudinary').v2;
 const multer = require('multer');
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-});
+let cloudinary = null;
+
+if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloud_name') {
+  cloudinary = require('cloudinary').v2;
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET
+  });
+}
 
 const storage = multer.memoryStorage();
 
@@ -26,6 +30,9 @@ const upload = multer({
 
 const uploadToCloudinary = (buffer, filename) => {
   return new Promise((resolve, reject) => {
+    if (!cloudinary) {
+      return resolve({ secure_url: '', public_id: filename });
+    }
     const uploadStream = cloudinary.uploader.upload_stream(
       { folder: 'triageai-complaints', resource_type: 'auto' },
       (error, result) => {

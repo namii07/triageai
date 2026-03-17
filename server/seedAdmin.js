@@ -8,29 +8,19 @@ const createAdmin = async () => {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('Connected to MongoDB');
 
-    const existingAdmin = await User.findOne({ email: 'admin@gov.in' });
-    
-    if (existingAdmin) {
-      console.log('Admin user already exists');
-      process.exit(0);
-    }
+    // Delete ALL existing admin users to start fresh
+    await User.deleteMany({ email: { $in: ['admin@gov.in', 'infra@gov.in'] } });
+    console.log('Cleared old admin accounts');
 
-    const hashedPassword = await bcrypt.hash('admin123', 10);
-
-    const admin = new User({
+    const superAdmin = new User({
       name: 'Super Admin',
       email: 'admin@gov.in',
-      password: hashedPassword,
+      password: await bcrypt.hash('admin123', 10),
       role: 'super_admin',
       department: 'All'
     });
-
-    await admin.save();
-    console.log('Super Admin user created successfully');
-    console.log('Email: admin@gov.in');
-    console.log('Password: admin123');
-    console.log('Role: super_admin');
-    console.log('Please change the password after first login');
+    await superAdmin.save();
+    console.log('Super Admin created: admin@gov.in / admin123');
 
     const deptAdmin = new User({
       name: 'Infrastructure Admin',
@@ -39,16 +29,12 @@ const createAdmin = async () => {
       role: 'department_admin',
       department: 'Infrastructure'
     });
-
     await deptAdmin.save();
-    console.log('\nDepartment Admin created:');
-    console.log('Email: infra@gov.in');
-    console.log('Password: infra123');
-    console.log('Department: Infrastructure');
+    console.log('Dept Admin created: infra@gov.in / infra123');
 
     process.exit(0);
   } catch (error) {
-    console.error('Error creating admin:', error.message);
+    console.error('Error:', error.message);
     process.exit(1);
   }
 };

@@ -19,6 +19,13 @@ const AdminLayout = () => {
     { path: '/admin/statistics', label: 'Analytics', icon: '📈' }
   ];
 
+  const isActive = (path) => {
+    if (path === '/admin/complaints') {
+      return location.pathname.startsWith('/admin/complaints');
+    }
+    return location.pathname === path;
+  };
+
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
@@ -31,7 +38,7 @@ const AdminLayout = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
+              className={`nav-item ${isActive(item.path) ? 'active' : ''}`}
             >
               <span className="nav-icon">{item.icon}</span>
               <span className="nav-label">{item.label}</span>
