@@ -49,13 +49,14 @@ const AdminComplaints = () => {
         limit: pagination.limit,
         sortBy
       });
-      setComplaints(response.data.complaints);
+      const d = response.data.data || response.data;
+      setComplaints(d.complaints);
       setPagination(prev => ({
         ...prev,
-        total: response.data.pagination.total,
-        pages: response.data.pagination.pages
+        total: d.pagination.total,
+        pages: d.pagination.pages
       }));
-    } catch (error) {
+    } catch {
       showToast('Failed to fetch complaints', 'error');
     } finally {
       setLoading(false);
@@ -190,10 +191,10 @@ const AdminComplaints = () => {
               <tbody>
                 {complaints.map((complaint) => (
                   <tr 
-                    key={complaint._id}
+                    key={complaint.id}
                     className={complaint.slaBreached ? 'row-breached' : ''}
                   >
-                    <td className="id-cell">{complaint._id.slice(-6)}</td>
+                    <td className="id-cell">{complaint.id.slice(-6)}</td>
                     <td>{complaint.name}</td>
                     <td>{complaint.department}</td>
                     <td className="title-cell">{complaint.title}</td>
@@ -222,7 +223,7 @@ const AdminComplaints = () => {
                     <td>{new Date(complaint.createdAt).toLocaleDateString()}</td>
                     <td>
                       <button
-                        onClick={() => navigate(`/admin/complaints/${complaint._id}`)}
+                        onClick={() => navigate(`/admin/complaints/${complaint.id}`)}
                         className="btn-view"
                       >
                         View

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { complaintAPI } from '../services/api';
 import { showToast } from '../utils/toast';
 
@@ -6,6 +7,7 @@ const CitizenDashboard = () => {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [submittedId, setSubmittedId] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,6 +16,8 @@ const CitizenDashboard = () => {
     description: '',
     location: ''
   });
+
+  const navigate = useNavigate();
 
   const departments = [
     'Infrastructure',
@@ -31,8 +35,8 @@ const CitizenDashboard = () => {
   const fetchComplaints = async () => {
     try {
       const response = await complaintAPI.getUserComplaints();
-      setComplaints(response.data.complaints);
-    } catch (error) {
+      setComplaints((response.data.data || response.data).complaints);
+    } catch {
       showToast('Failed to fetch complaints', 'error');
     } finally {
       setLoading(false);
@@ -44,7 +48,9 @@ const CitizenDashboard = () => {
     setLoading(true);
 
     try {
-      await complaintAPI.create(formData);
+      const res = await complaintAPI.create(formData);
+      const created = (res.data.data || res.data).complaint;
+      setSubmittedId(created?.id || null);
       showToast('Complaint submitted successfully', 'success');
       setShowForm(false);
       setFormData({
@@ -174,6 +180,20 @@ const CitizenDashboard = () => {
         ) : (
           <div className="complaints-list">
             <h2>My Complaints</h2>
+            {submittedId && (
+              <div style={{ background:'#eff6ff', border:'1px solid #bfdbfe', borderRadius:'8px', padding:'14px 18px', marginBottom:'16px', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:'10px' }}>
+                <div>
+                  <p style={{ margin:'0 0 4px', fontWeight:600, color:'var(--text)', fontSize:'14px' }}>Complaint submitted successfully</p>
+                  <p style={{ margin:0, fontSize:'12px', color:'#475569' }}>Your reference ID: <code style={{ fontFamily:'monospace', background:'#dbeafe', padding:'2px 6px', borderRadius:'4px' }}>{submittedId}</code></p>
+                </div>
+                <button
+                  onClick={() => navigate(`/track/${submittedId}`)}
+                  style={{ padding:'8px 16px', background:'#1a3c6e', color:'#fff', border:'none', borderRadius:'6px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}
+                >
+                  Track Complaint
+                </button>
+              </div>
+            )}
             {loading ? (
               <div className="loading">Loading...</div>
             ) : complaints.length === 0 ? (
@@ -193,7 +213,7 @@ const CitizenDashboard = () => {
                   </thead>
                   <tbody>
                     {complaints.map((complaint) => (
-                      <tr key={complaint._id}>
+                      <tr key={complaint.id}>
                         <td>{complaint.title}</td>
                         <td>{complaint.department}</td>
                         <td>{complaint.category}</td>

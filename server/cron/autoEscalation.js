@@ -1,60 +1,86 @@
-const cron = require('node-cron');
-const Complaint = require('../models/Complaint');
-const User = require('../models/User');
-const { checkSLABreach } = require('../services/slaService');
+const cron           = require('node-cron');
+const complaintRepo  = require('../repositories/complaintRepository');
+const userRepo       = require('../repositories/userRepository');
+const { checkSLABreach }      = require('../services/slaService');
 const { sendEscalationEmail } = require('../services/emailService');
+const notifService            = require('../services/notificationService');
+const auditService            = require('../services/auditService');
+const cache                   = require('../services/cacheService');
+const logger                  = require('../utils/logger');
 
 const autoEscalationJob = (io) => {
   cron.schedule('*/30 * * * *', async () => {
-    try {
-      console.log('Running auto-escalation check...');
+    logger.info('Auto-escalation check started');
 
-      const complaints = await Complaint.find({
-        status: { $in: ['Pending', 'In Progress'] },
-        slaBreached: false
-      });
+    try {
+      const complaints = await complaintRepo.findUnresolvedBeforeDeadline();
+      let escalatedCount = 0;
 
       for (const complaint of complaints) {
-        if (checkSLABreach(complaint.slaDeadline)) {
-          complaint.slaBreached = true;
-          complaint.escalationLevel += 1;
+        if (!checkSLABreach(complaint.slaDeadline)) continue;
 
-          if (complaint.escalationLevel === 1) {
-            complaint.status = 'Escalated';
-          }
-
-          complaint.timeline.push({
-            action: `Auto-escalated to Level ${complaint.escalationLevel} due to SLA breach`,
-            by: 'System',
+        const newLevel    = complaint.escalationLevel + 1;
+        const newTimeline = [
+          ...complaint.timeline,
+          {
+            action:    `Auto-escalated to Level ${newLevel} due to SLA breach`,
+            by:        'System',
             timestamp: new Date()
+          }
+        ];
+
+        await complaintRepo.update(complaint.id, {
+          slaBreached:     true,
+          escalationLevel: newLevel,
+          status:          newLevel === 1 ? 'Escalated' : complaint.status,
+          timeline:        newTimeline
+        });
+
+        // Notify all super admins via email + in-app
+        const superAdmins = await userRepo.findAll({ role: 'super_admin' });
+        for (const admin of superAdmins) {
+          sendEscalationEmail(admin.email, admin.name, complaint.id, complaint.title, newLevel)
+            .catch((e) => logger.warn(`Escalation email failed: ${e.message}`));
+
+          notifService.notify({
+            userId:  admin.id,
+            title:   `Complaint Escalated — Level ${newLevel}`,
+            message: `"${complaint.title}" has been auto-escalated due to SLA breach.`,
+            type:    'escalation',
+            meta:    { complaintId: complaint.id, level: newLevel },
+            io
           });
-
-          await complaint.save();
-
-          const superAdmins = await User.find({ role: 'super_admin' });
-          for (const admin of superAdmins) {
-            await sendEscalationEmail(
-              admin.email,
-              admin.name,
-              complaint._id,
-              complaint.title,
-              complaint.escalationLevel
-            );
-          }
-
-          if (io) {
-            io.emit('complaint:escalated', {
-              complaintId: complaint._id,
-              level: complaint.escalationLevel,
-              title: complaint.title
-            });
-          }
-
-          console.log(`Escalated complaint ${complaint._id} to level ${complaint.escalationLevel}`);
         }
+
+        io?.emit('complaint:escalated', {
+          complaintId: complaint.id,
+          level:       newLevel,
+          title:       complaint.title
+        });
+
+        escalatedCount++;
+        logger.info(`Escalated complaint ${complaint.id} to level ${newLevel}`);
+
+        // Audit log the escalation
+        auditService.log({
+          userId:   null,
+          action:   auditService.ACTIONS.ESCALATION,
+          entity:   'complaint',
+          entityId: complaint.id,
+          newValue: { escalationLevel: newLevel, status: 'Escalated' },
+          meta:     { trigger: 'sla_breach', level: newLevel }
+        });
       }
-    } catch (error) {
-      console.error('Auto-escalation error:', error.message);
+
+      // Invalidate stats cache after escalations
+      if (escalatedCount > 0) {
+        await cache.invalidatePattern('stats:*');
+        await cache.invalidatePattern('complaints:all:*');
+      }
+
+      logger.info(`Auto-escalation complete — ${escalatedCount} complaint(s) escalated`);
+    } catch (err) {
+      logger.error(`Auto-escalation job failed: ${err.message}`, { stack: err.stack });
     }
   });
 };

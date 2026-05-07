@@ -1,0 +1,404 @@
+/* ── Page shell ─────────────────────────────────────────────────────────────── */
+.track-page {
+  min-height:      100vh;
+  background:      #f8fafc;
+  display:         flex;
+  flex-direction:  column;
+  font-family:     -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────── */
+.track-header {
+  background:  #1a3c6e;
+  padding:     0 24px;
+  height:      64px;
+  display:     flex;
+  align-items: center;
+  box-shadow:  0 2px 8px rgba(0,0,0,0.15);
+}
+.track-header-inner {
+  max-width:       1100px;
+  width:           100%;
+  margin:          0 auto;
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+}
+.track-logo {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+  color:       #fff;
+  text-decoration: none;
+  font-size:   20px;
+  font-weight: 700;
+}
+.track-logo-icon { font-size: 24px; }
+.track-header-links { display: flex; gap: 12px; align-items: center; }
+.track-link {
+  color:           rgba(255,255,255,0.8);
+  text-decoration: none;
+  font-size:       14px;
+  padding:         6px 12px;
+  border-radius:   6px;
+  transition:      background 0.2s;
+}
+.track-link:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.track-link-primary {
+  background:  #0d9488;
+  color:       #fff !important;
+  font-weight: 500;
+}
+.track-link-primary:hover { background: #0f766e; }
+
+/* ── Main ───────────────────────────────────────────────────────────────────── */
+.track-main {
+  flex:       1;
+  max-width:  1100px;
+  width:      100%;
+  margin:     0 auto;
+  padding:    40px 24px;
+}
+
+/* ── Search section ─────────────────────────────────────────────────────────── */
+.track-search-section { margin-bottom: 40px; }
+
+.track-search-card {
+  background:    #fff;
+  border:        1px solid #e2e8f0;
+  border-radius: 16px;
+  padding:       48px 40px;
+  text-align:    center;
+  box-shadow:    0 4px 16px rgba(0,0,0,0.06);
+  max-width:     680px;
+  margin:        0 auto;
+}
+.track-search-icon  { font-size: 48px; margin-bottom: 16px; }
+.track-search-title {
+  font-size:   28px;
+  font-weight: 700;
+  color:       #0f172a;
+  margin:      0 0 10px;
+}
+.track-search-subtitle {
+  color:       #64748b;
+  font-size:   15px;
+  margin:      0 0 32px;
+}
+
+.track-search-form  { width: 100%; }
+.track-input-row {
+  display: flex;
+  gap:     10px;
+}
+.track-input {
+  flex:          1;
+  padding:       12px 16px;
+  border:        2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size:     14px;
+  color:         #0f172a;
+  outline:       none;
+  transition:    border-color 0.2s;
+  font-family:   monospace;
+}
+.track-input:focus       { border-color: #1a3c6e; }
+.track-input-error       { border-color: #dc2626; }
+.track-input:disabled    { background: #f8fafc; }
+
+.track-search-btn {
+  padding:       12px 28px;
+  background:    #1a3c6e;
+  color:         #fff;
+  border:        none;
+  border-radius: 8px;
+  font-size:     15px;
+  font-weight:   600;
+  cursor:        pointer;
+  transition:    background 0.2s;
+  white-space:   nowrap;
+  display:       flex;
+  align-items:   center;
+  gap:           8px;
+}
+.track-search-btn:hover:not(:disabled) { background: #2563a8; }
+.track-search-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.track-spinner {
+  width:         18px;
+  height:        18px;
+  border:        2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation:     spin 0.7s linear infinite;
+  display:       inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.track-error {
+  color:      #dc2626;
+  font-size:  13px;
+  margin:     10px 0 0;
+  text-align: left;
+}
+
+/* ── Status banner ──────────────────────────────────────────────────────────── */
+.track-status-banner {
+  display:       flex;
+  align-items:   center;
+  gap:           16px;
+  padding:       20px 24px;
+  border:        2px solid;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.track-status-icon  { font-size: 36px; }
+.track-status-label { font-size: 12px; color: #64748b; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.track-status-value { font-size: 22px; font-weight: 700; margin: 0; }
+
+/* ── Grid ───────────────────────────────────────────────────────────────────── */
+.track-grid {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   24px;
+  align-items:           start;
+}
+
+/* ── Cards ──────────────────────────────────────────────────────────────────── */
+.track-card {
+  background:    #fff;
+  border:        1px solid #e2e8f0;
+  border-radius: 12px;
+  padding:       24px;
+  margin-bottom: 20px;
+  box-shadow:    0 2px 8px rgba(0,0,0,0.04);
+}
+.track-card-title {
+  font-size:     13px;
+  font-weight:   600;
+  color:         #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin:        0 0 16px;
+}
+.track-complaint-title {
+  font-size:   20px;
+  font-weight: 700;
+  color:       #0f172a;
+  margin:      0 0 16px;
+  line-height: 1.4;
+}
+
+/* ── Meta row ───────────────────────────────────────────────────────────────── */
+.track-meta-row {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       16px;
+  margin-bottom: 16px;
+}
+.track-meta-item  { display: flex; flex-direction: column; gap: 2px; }
+.track-meta-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+.track-meta-value { font-size: 14px; font-weight: 600; color: #0f172a; }
+
+/* ── Badges ─────────────────────────────────────────────────────────────────── */
+.track-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.track-badge {
+  padding:       4px 12px;
+  border-radius: 20px;
+  font-size:     12px;
+  font-weight:   600;
+}
+.track-badge-breach   { background: #fef2f2; color: #dc2626; }
+.track-badge-escalated{ background: #f5f3ff; color: #7c3aed; }
+
+/* ── SLA bar ────────────────────────────────────────────────────────────────── */
+.track-sla-dates {
+  display:     flex;
+  align-items: center;
+  gap:         12px;
+  margin-bottom: 16px;
+}
+.track-sla-date       { display: flex; flex-direction: column; gap: 3px; }
+.track-sla-date-label { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+.track-sla-date-value { font-size: 13px; font-weight: 600; color: #0f172a; }
+.track-sla-arrow      { color: #94a3b8; font-size: 18px; }
+
+.track-sla-bar-wrap   { display: flex; flex-direction: column; gap: 6px; }
+.track-sla-bar-track  {
+  height:        8px;
+  background:    #e2e8f0;
+  border-radius: 4px;
+  overflow:      hidden;
+}
+.track-sla-bar-fill {
+  height:        100%;
+  border-radius: 4px;
+  transition:    width 0.6s ease;
+}
+.track-sla-label { font-size: 12px; font-weight: 600; }
+
+/* ── ID card ────────────────────────────────────────────────────────────────── */
+.track-id-card {
+  display:     flex;
+  align-items: center;
+  gap:         12px;
+  flex-wrap:   wrap;
+}
+.track-id-label { font-size: 12px; color: #64748b; white-space: nowrap; }
+.track-id-value {
+  font-family: monospace;
+  font-size:   13px;
+  color:       #0f172a;
+  background:  #f8fafc;
+  padding:     4px 10px;
+  border-radius: 6px;
+  border:      1px solid #e2e8f0;
+  flex:        1;
+  word-break:  break-all;
+}
+.track-copy-btn {
+  padding:       6px 14px;
+  background:    #f1f5f9;
+  border:        1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size:     12px;
+  font-weight:   500;
+  cursor:        pointer;
+  color:         #475569;
+  transition:    background 0.2s;
+  white-space:   nowrap;
+}
+.track-copy-btn:hover { background: #e2e8f0; }
+
+/* ── Stepper ────────────────────────────────────────────────────────────────── */
+.track-stepper { display: flex; flex-direction: column; }
+.track-step    { display: flex; gap: 16px; }
+.track-step-left {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+}
+.track-step-dot {
+  width:           32px;
+  height:          32px;
+  border-radius:   50%;
+  border:          2px solid #e2e8f0;
+  background:      #fff;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  font-size:       13px;
+  font-weight:     700;
+  color:           #94a3b8;
+  flex-shrink:     0;
+  transition:      all 0.3s;
+}
+.track-step-dot.done    { background: #16a34a; border-color: #16a34a; color: #fff; }
+.track-step-dot.current { background: #1a3c6e; border-color: #1a3c6e; color: #fff; box-shadow: 0 0 0 4px rgba(26,60,110,0.15); }
+
+.track-step-line {
+  width:      2px;
+  flex:       1;
+  min-height: 24px;
+  background: #e2e8f0;
+  margin:     4px 0;
+  transition: background 0.3s;
+}
+.track-step-line.done { background: #16a34a; }
+
+.track-step-content { padding: 4px 0 24px; }
+.track-step-label {
+  font-size:   14px;
+  font-weight: 600;
+  color:       #94a3b8;
+  margin:      0 0 4px;
+}
+.track-step-label.done    { color: #16a34a; }
+.track-step-label.current { color: #1a3c6e; }
+.track-step-desc { font-size: 12px; color: #94a3b8; margin: 0; }
+
+/* ── Terminal card ──────────────────────────────────────────────────────────── */
+.track-terminal-card {
+  text-align:  center;
+  border-width: 2px;
+  padding:     32px 24px;
+}
+.track-terminal-icon { font-size: 48px; display: block; margin-bottom: 12px; }
+.track-terminal-card h3 { font-size: 20px; font-weight: 700; margin: 0 0 10px; }
+.track-terminal-card p  { color: #64748b; font-size: 14px; margin: 0; line-height: 1.6; }
+
+/* ── Timeline ───────────────────────────────────────────────────────────────── */
+.track-timeline { display: flex; flex-direction: column; gap: 0; }
+.track-timeline-item {
+  display:  flex;
+  gap:      14px;
+  position: relative;
+  padding-bottom: 20px;
+}
+.track-timeline-item:last-child { padding-bottom: 0; }
+.track-timeline-item:not(:last-child)::before {
+  content:    '';
+  position:   absolute;
+  left:       7px;
+  top:        18px;
+  bottom:     0;
+  width:      2px;
+  background: #e2e8f0;
+}
+.track-timeline-dot {
+  width:         16px;
+  height:        16px;
+  border-radius: 50%;
+  background:    #1a3c6e;
+  flex-shrink:   0;
+  margin-top:    3px;
+  border:        3px solid #eff6ff;
+}
+.track-timeline-action { font-size: 13px; font-weight: 600; color: #0f172a; margin: 0 0 3px; }
+.track-timeline-meta   { font-size: 12px; color: #94a3b8; margin: 0; }
+
+/* ── Search again ───────────────────────────────────────────────────────────── */
+.track-search-again { text-align: center; margin-top: 32px; }
+.track-search-again-btn {
+  padding:       12px 28px;
+  background:    #fff;
+  border:        2px solid #1a3c6e;
+  border-radius: 8px;
+  color:         #1a3c6e;
+  font-size:     14px;
+  font-weight:   600;
+  cursor:        pointer;
+  transition:    all 0.2s;
+}
+.track-search-again-btn:hover { background: #1a3c6e; color: #fff; }
+
+/* ── Empty ──────────────────────────────────────────────────────────────────── */
+.track-empty {
+  text-align: center;
+  padding:    60px 20px;
+  color:      #94a3b8;
+}
+.track-empty span { font-size: 48px; display: block; margin-bottom: 12px; }
+.track-empty p    { font-size: 16px; }
+
+/* ── Footer ─────────────────────────────────────────────────────────────────── */
+.track-footer {
+  background:  #1a3c6e;
+  color:       rgba(255,255,255,0.6);
+  text-align:  center;
+  padding:     16px 24px;
+  font-size:   13px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .track-grid           { grid-template-columns: 1fr; }
+  .track-search-card    { padding: 32px 20px; }
+  .track-input-row      { flex-direction: column; }
+  .track-search-btn     { width: 100%; justify-content: center; }
+  .track-search-title   { font-size: 22px; }
+  .track-status-banner  { flex-direction: column; text-align: center; }
+  .track-sla-dates      { flex-direction: column; gap: 8px; }
+  .track-sla-arrow      { display: none; }
+  .track-id-card        { flex-direction: column; align-items: flex-start; }
+}

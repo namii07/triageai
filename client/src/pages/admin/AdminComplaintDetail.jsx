@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { complaintAPI } from '../../services/api';
 import { showToast } from '../../utils/toast';
+import { Paperclip } from 'lucide-react';
 import './AdminComplaintDetail.css';
 
 const AdminComplaintDetail = () => {
@@ -23,9 +24,10 @@ const AdminComplaintDetail = () => {
       setLoading(true);
       setError(null);
       const response = await complaintAPI.getComplaintById(id);
-      setComplaint(response.data.complaint);
-      setStatus(response.data.complaint.status);
-      setAdminNotes(response.data.complaint.adminNotes || '');
+      const c = (response.data.data || response.data).complaint;
+      setComplaint(c);
+      setStatus(c.status);
+      setAdminNotes(c.adminNotes || '');
     } catch (error) {
       console.error('Fetch complaint error:', error);
       setError(error.response?.data?.message || 'Failed to fetch complaint');
@@ -107,7 +109,7 @@ const AdminComplaintDetail = () => {
           <h2>Complaint Information</h2>
           <div className="detail-field">
             <label>ID:</label>
-            <span>{complaint._id}</span>
+            <span>{complaint.id}</span>
           </div>
           <div className="detail-field">
             <label>Title:</label>
@@ -191,7 +193,7 @@ const AdminComplaintDetail = () => {
             <div className="attachments-list">
               {complaint.attachments.map((file, index) => (
                 <a key={index} href={file.url} target="_blank" rel="noopener noreferrer" className="attachment-link">
-                  📎 {file.filename}
+                  <Paperclip size={14} /> {file.filename}
                 </a>
               ))}
             </div>

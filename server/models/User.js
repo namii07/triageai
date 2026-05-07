@@ -1,34 +1,43 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const userSchema = new mongoose.Schema({
+const User = sequelize.define('User', {
+  id: {
+    type:         DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey:   true
+  },
   name: {
-    type: String,
-    required: true,
-    trim: true
+    type:      DataTypes.STRING(100),
+    allowNull: false
   },
   email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true
+    type:      DataTypes.STRING(255),
+    allowNull: false,
+    unique:    true,
+    validate:  { isEmail: true }
   },
   password: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(255),
+    allowNull: false
   },
   role: {
-    type: String,
-    enum: ['citizen', 'department_admin', 'super_admin'],
-    default: 'citizen'
+    type:         DataTypes.ENUM('citizen', 'department_admin', 'super_admin'),
+    defaultValue: 'citizen',
+    allowNull:    false
   },
   department: {
-    type: String,
-    enum: ['Infrastructure', 'Healthcare', 'Education', 'Transport', 'Utilities', 'General', 'All'],
-    default: null
+    type:         DataTypes.ENUM('Infrastructure', 'Healthcare', 'Education', 'Transport', 'Utilities', 'General', 'All'),
+    allowNull:    true,
+    defaultValue: null
   }
 }, {
-  timestamps: true
+  tableName:  'users',
+  timestamps: true,
+  indexes: [
+    { unique: true, fields: ['email'] },
+    { fields: ['role'] }
+  ]
 });
 
-module.exports = mongoose.model('User', userSchema);
+module.exports = User;

@@ -42,7 +42,7 @@ const AdminDashboard = () => {
         total: response.data.pagination.total,
         pages: response.data.pagination.pages
       }));
-    } catch (error) {
+    } catch {
       showToast('Failed to fetch complaints', 'error');
     } finally {
       setLoading(false);
@@ -53,7 +53,7 @@ const AdminDashboard = () => {
     try {
       const response = await complaintAPI.getStatistics();
       setStatistics(response.data);
-    } catch (error) {
+    } catch {
       console.error('Failed to fetch statistics');
     }
   };
@@ -64,7 +64,7 @@ const AdminDashboard = () => {
       showToast('Status updated successfully', 'success');
       fetchComplaints();
       fetchStatistics();
-    } catch (error) {
+    } catch {
       showToast('Failed to update status', 'error');
     }
   };

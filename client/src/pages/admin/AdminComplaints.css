@@ -1,7 +1,8 @@
 .admin-complaints-page h1 {
   margin-bottom: 30px;
-  color: #000000;
-  font-size: 28px;
+  color: rgba(245,247,251,0.92);
+  font-size: 24px;
+  letter-spacing: -0.2px;
 }
 
 .search-input {
@@ -11,7 +12,7 @@
 .id-cell {
   font-family: monospace;
   font-size: 12px;
-  color: #666666;
+  color: rgba(245,247,251,0.75);
 }
 
 .title-cell {
@@ -24,33 +25,36 @@
 .sla-badge {
   font-size: 12px;
   font-weight: 600;
+  color: rgba(245,247,251,0.90);
 }
 
 .row-breached {
-  background-color: #FFEBEE !important;
+  background-color: rgba(239,68,68,0.10) !important;
 }
 
 .row-breached:hover {
-  background-color: #FFCDD2 !important;
+  background-color: rgba(239,68,68,0.14) !important;
 }
 
 .btn-view {
   padding: 6px 12px;
-  background-color: #000000;
-  color: #FFFFFF;
-  border: none;
+  background: rgba(255,255,255,0.04);
+  color: rgba(245,247,251,0.92);
+  border: 1px solid var(--border);
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  border-radius: 10px;
 }
 
 .btn-view:hover {
-  background-color: #333333;
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.18);
 }
 
 .status-escalated {
-  background-color: #FFEBEE;
-  color: #D32F2F;
-  border-color: #D32F2F;
+  background-color: rgba(255,255,255,0.03);
+  color: rgba(245,247,251,0.9);
+  border-color: rgba(255,255,255,0.14);
   font-weight: 700;
 }

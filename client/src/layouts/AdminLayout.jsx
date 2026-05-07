@@ -1,12 +1,13 @@
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
-import { useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
+import NotificationDropdown from '../components/shared/NotificationDropdown';
+import { BarChart3, ClipboardList, LayoutDashboard, Search, LogOut, Shield } from 'lucide-react';
 import './AdminLayout.css';
 
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -14,16 +15,19 @@ const AdminLayout = () => {
   };
 
   const menuItems = [
-    { path: '/admin/dashboard', label: 'Dashboard', icon: '📊' },
-    { path: '/admin/complaints', label: 'Complaints', icon: '📋' },
-    { path: '/admin/statistics', label: 'Analytics', icon: '📈' }
+    { path: '/admin/dashboard',  label: 'Dashboard',   icon: LayoutDashboard },
+    { path: '/admin/complaints', label: 'Complaints',  icon: ClipboardList },
+    { path: '/admin/statistics', label: 'Analytics',   icon: BarChart3 },
+    ...(user?.role === 'super_admin'
+      ? [{ path: '/admin/audit', label: 'Audit Logs', icon: Search }]
+      : [])
   ];
 
   const isActive = (path) => {
     if (path === '/admin/complaints') {
       return location.pathname.startsWith('/admin/complaints');
     }
-    return location.pathname === path;
+    return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
   return (
@@ -40,7 +44,9 @@ const AdminLayout = () => {
               to={item.path}
               className={`nav-item ${isActive(item.path) ? 'active' : ''}`}
             >
-              <span className="nav-icon">{item.icon}</span>
+              <span className="nav-icon" aria-hidden="true">
+                <item.icon size={18} />
+              </span>
               <span className="nav-label">{item.label}</span>
             </Link>
           ))}
@@ -54,12 +60,24 @@ const AdminLayout = () => {
             )}
           </div>
           <button onClick={handleLogout} className="logout-btn">
-            Logout
+            <LogOut size={16} /> Logout
           </button>
         </div>
       </aside>
       <main className="admin-content">
-        <Outlet />
+        <div className="admin-topbar">
+          <div className="topbar-left">
+            <span className="topbar-greeting">
+              <Shield size={16} /> {user?.name}
+            </span>
+          </div>
+          <div className="topbar-right">
+            <NotificationDropdown />
+          </div>
+        </div>
+        <div className="admin-page-content">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

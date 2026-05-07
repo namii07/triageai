@@ -1,9 +1,8 @@
-import { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 
 const Navbar = () => {
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -29,6 +28,9 @@ const Navbar = () => {
             <>
               <Link to="/login" className="btn btn-secondary">
                 Login
+              </Link>
+              <Link to="/admin/login" className="btn btn-secondary">
+                Admin
               </Link>
               <Link to="/register" className="btn btn-primary">
                 Register

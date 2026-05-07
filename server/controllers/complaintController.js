@@ -1,307 +1,222 @@
-const Complaint = require('../models/Complaint');
-const { classifyText, analyzeSentiment } = require('../utils/aiService');
-const { calculatePriority } = require('../utils/priorityLogic');
-const { calculateSLADeadline, getSLAStatus } = require('../services/slaService');
+const { Op, fn, col, literal } = require('sequelize');
+const Complaint  = require('../models/Complaint');
+const User       = require('../models/User');
+const ApiError   = require('../utils/ApiError');
+const logger     = require('../utils/logger');
+const { classifyText, analyzeSentiment }                  = require('../utils/aiService');
+const { calculatePriority }                               = require('../utils/priorityLogic');
+const { calculateSLADeadline, getSLAStatus }              = require('../services/slaService');
 const { sendComplaintCreatedEmail, sendStatusUpdateEmail } = require('../services/emailService');
-const { uploadToCloudinary } = require('../services/cloudinaryService');
+const { uploadToCloudinary }                              = require('../services/cloudinaryService');
 
-const createComplaint = async (req, res) => {
+const buildDeptWhere = (req, extra = {}) => {
+  const where = { ...extra };
+  if (req.departmentFilter && req.departmentFilter !== 'All') {
+    where.department = req.departmentFilter;
+  }
+  return where;
+};
+
+const withSLA = (c) => ({ ...c, slaStatus: getSLAStatus(c.slaDeadline) });
+
+// ─── Create ──────────────────────────────────────────────────────────────────
+const createComplaint = async (req, res, next) => {
   try {
     const { name, email, department, title, description, location } = req.body;
 
-    if (!name || !email || !department || !title || !description || !location) {
-      return res.status(400).json({ message: 'All fields are required' });
-    }
-
-    const category = await classifyText(description);
-    const sentiment = await analyzeSentiment(description);
-    const priority = calculatePriority(description, sentiment, category);
+    const category    = await classifyText(description);
+    const sentiment   = await analyzeSentiment(description);
+    const priority    = calculatePriority(description, sentiment, category);
     const slaDeadline = calculateSLADeadline(priority);
 
     const attachments = [];
-    if (req.files && req.files.length > 0) {
+    if (req.files?.length > 0) {
       for (const file of req.files) {
         const result = await uploadToCloudinary(file.buffer, file.originalname);
-        attachments.push({
-          url: result.secure_url,
-          publicId: result.public_id,
-          filename: file.originalname
-        });
+        attachments.push({ url: result.secure_url, publicId: result.public_id, filename: file.originalname });
       }
     }
 
-    const complaint = new Complaint({
-      userId: req.user._id,
-      name,
-      email,
-      department,
-      title,
-      description,
-      location,
-      category,
-      sentiment,
-      priority,
-      slaDeadline,
-      attachments,
-      timeline: [{
-        action: 'Complaint created',
-        by: name,
-        timestamp: new Date()
-      }]
+    const complaint = await Complaint.create({
+      userId: req.user.id, name, email, department, title, description, location,
+      category, sentiment, priority, slaDeadline, attachments,
+      timeline: [{ action: 'Complaint submitted', by: name, timestamp: new Date() }]
     });
 
-    await complaint.save();
+    await sendComplaintCreatedEmail(email, name, complaint.id, title);
 
-    await sendComplaintCreatedEmail(email, name, complaint._id, title);
+    req.io?.emit('complaint:new', { id: complaint.id, title, priority, department });
 
-    if (req.io) {
-      req.io.emit('complaint:new', {
-        id: complaint._id,
-        title,
-        priority,
-        department
-      });
-    }
+    logger.info(`Complaint created: ${complaint.id} by user ${req.user.id}`);
 
-    res.status(201).json({
-      message: 'Complaint submitted successfully',
-      complaint
+    res.status(201).json({ success: true, message: 'Complaint submitted successfully', data: complaint });
+  } catch (err) { next(err); }
+};
+
+// ─── Get user's own complaints ────────────────────────────────────────────────
+const getUserComplaints = async (req, res, next) => {
+  try {
+    const complaints = await Complaint.findAll({
+      where: { userId: req.user.id },
+      order: [['createdAt', 'DESC']],
+      raw:   true
     });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
+    res.json({ success: true, data: { complaints: complaints.map(withSLA) } });
+  } catch (err) { next(err); }
 };
 
-const getUserComplaints = async (req, res) => {
+// ─── Get all (admin) ──────────────────────────────────────────────────────────
+const getAllComplaints = async (req, res, next) => {
   try {
-    const complaints = await Complaint.find({ userId: req.user._id })
-      .sort({ createdAt: -1 });
+    const {
+      department, status, priority, search,
+      slaBreached, page = 1, limit = 10, sortBy = 'createdAt'
+    } = req.query;
 
-    const complaintsWithSLA = complaints.map(c => ({
-      ...c.toObject(),
-      slaStatus: getSLAStatus(c.slaDeadline)
-    }));
-
-    res.json({ complaints: complaintsWithSLA });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-const getAllComplaints = async (req, res) => {
-  try {
-    const { department, status, priority, search, slaBreached, page = 1, limit = 10, sortBy = 'createdAt' } = req.query;
-
-    const query = {};
-
-    if (req.departmentFilter && req.departmentFilter !== 'All') {
-      query.department = req.departmentFilter;
-    } else if (department) {
-      query.department = department;
-    }
-
-    if (status) query.status = status;
-    if (priority) query.priority = priority;
-    if (slaBreached === 'true') query.slaBreached = true;
+    const where = buildDeptWhere(req);
+    if (!where.department && department) where.department = department;
+    if (status)               where.status     = status;
+    if (priority)             where.priority   = priority;
+    if (slaBreached === 'true') where.slaBreached = true;
     if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { name: { $regex: search, $options: 'i' } }
+      where[Op.or] = [
+        { title:       { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } },
+        { name:        { [Op.iLike]: `%${search}%` } }
       ];
     }
 
-    const skip = (page - 1) * limit;
-    const sortOptions = {};
-    
-    if (sortBy === 'priority') {
-      sortOptions.priority = 1;
-      sortOptions.createdAt = -1;
-    } else if (sortBy === 'oldest') {
-      sortOptions.createdAt = 1;
-    } else {
-      sortOptions.createdAt = -1;
-    }
-
-    const complaints = await Complaint.find(query)
-      .sort(sortOptions)
-      .skip(skip)
-      .limit(parseInt(limit))
-      .populate('userId', 'name email')
-      .lean();
-
-    const complaintsWithSLA = complaints.map(c => ({
-      ...c,
-      slaStatus: getSLAStatus(c.slaDeadline)
-    }));
-
-    const total = await Complaint.countDocuments(query);
-
-    res.json({
-      complaints: complaintsWithSLA,
-      pagination: {
-        total,
-        page: parseInt(page),
-        pages: Math.ceil(total / limit)
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-const getComplaintById = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const complaint = await Complaint.findById(id).populate('userId', 'name email');
-
-    if (!complaint) {
-      return res.status(404).json({ message: 'Complaint not found' });
-    }
-
-    if (req.user.role === 'department_admin' && complaint.department !== req.user.department) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-
-    const complaintWithSLA = {
-      ...complaint.toObject(),
-      slaStatus: getSLAStatus(complaint.slaDeadline)
+    const orderMap = {
+      priority:  [['priority', 'ASC'], ['createdAt', 'DESC']],
+      oldest:    [['createdAt', 'ASC']],
+      createdAt: [['createdAt', 'DESC']]
     };
 
-    res.json({ complaint: complaintWithSLA });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-const updateComplaintStatus = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status, adminNotes } = req.body;
-
-    if (!['Pending', 'In Progress', 'Resolved', 'Rejected', 'Escalated'].includes(status)) {
-      return res.status(400).json({ message: 'Invalid status' });
-    }
-
-    const complaint = await Complaint.findById(id);
-
-    if (!complaint) {
-      return res.status(404).json({ message: 'Complaint not found' });
-    }
-
-    if (req.user.role === 'department_admin' && complaint.department !== req.user.department) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-
-    complaint.status = status;
-    if (adminNotes) complaint.adminNotes = adminNotes;
-
-    complaint.timeline.push({
-      action: `Status updated to ${status}`,
-      by: req.user.name,
-      timestamp: new Date()
+    const { count, rows } = await Complaint.findAndCountAll({
+      where,
+      order:   orderMap[sortBy] || orderMap.createdAt,
+      limit:   parseInt(limit),
+      offset:  (parseInt(page) - 1) * parseInt(limit),
+      include: [{ model: User, as: 'user', attributes: ['name', 'email'] }],
+      raw: true, nest: true
     });
-
-    await complaint.save();
-
-    await sendStatusUpdateEmail(complaint.email, complaint.name, complaint._id, complaint.title, status);
-
-    if (req.io) {
-      req.io.emit('complaint:updated', {
-        id: complaint._id,
-        status,
-        title: complaint.title
-      });
-    }
-
-    res.json({ message: 'Status updated successfully', complaint });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-};
-
-const getStatistics = async (req, res) => {
-  try {
-    const query = {};
-    
-    if (req.departmentFilter && req.departmentFilter !== 'All') {
-      query.department = req.departmentFilter;
-    }
-
-    const total = await Complaint.countDocuments(query);
-    const highPriority = await Complaint.countDocuments({ ...query, priority: 'High' });
-    const pending = await Complaint.countDocuments({ ...query, status: 'Pending' });
-    const resolved = await Complaint.countDocuments({ ...query, status: 'Resolved' });
-    const escalated = await Complaint.countDocuments({ ...query, status: 'Escalated' });
-    const slaBreached = await Complaint.countDocuments({ ...query, slaBreached: true });
-    
-    const byDepartment = await Complaint.aggregate([
-      { $match: query },
-      { $group: { _id: '$department', count: { $sum: 1 } } }
-    ]);
-
-    const byStatus = await Complaint.aggregate([
-      { $match: query },
-      { $group: { _id: '$status', count: { $sum: 1 } } }
-    ]);
-
-    const byPriority = await Complaint.aggregate([
-      { $match: query },
-      { $group: { _id: '$priority', count: { $sum: 1 } } }
-    ]);
-
-    const recentUrgent = await Complaint.find({
-      ...query,
-      $or: [{ priority: 'High' }, { slaBreached: true }]
-    })
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .lean();
-
-    const urgentWithSLA = recentUrgent.map(c => ({
-      ...c,
-      slaStatus: getSLAStatus(c.slaDeadline)
-    }));
-
-    const monthlyTrend = await Complaint.aggregate([
-      { $match: query },
-      {
-        $group: {
-          _id: {
-            year: { $year: '$createdAt' },
-            month: { $month: '$createdAt' }
-          },
-          count: { $sum: 1 }
-        }
-      },
-      { $sort: { '_id.year': 1, '_id.month': 1 } },
-      { $limit: 12 }
-    ]);
 
     res.json({
-      total,
-      highPriority,
-      pending,
-      resolved,
-      escalated,
-      slaBreached,
-      byDepartment,
-      byStatus,
-      byPriority,
-      recentUrgent: urgentWithSLA,
-      monthlyTrend
+      success: true,
+      data: {
+        complaints: rows.map(withSLA),
+        pagination: { total: count, page: parseInt(page), pages: Math.ceil(count / parseInt(limit)) }
+      }
     });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
+  } catch (err) { next(err); }
+};
+
+// ─── Get by ID ────────────────────────────────────────────────────────────────
+const getComplaintById = async (req, res, next) => {
+  try {
+    const complaint = await Complaint.findByPk(req.params.id, {
+      include: [{ model: User, as: 'user', attributes: ['name', 'email'] }]
+    });
+
+    if (!complaint) return next(ApiError.notFound('Complaint not found'));
+
+    if (req.user.role === 'department_admin' && complaint.department !== req.user.department) {
+      return next(ApiError.forbidden());
+    }
+
+    res.json({ success: true, data: { complaint: withSLA(complaint.toJSON()) } });
+  } catch (err) { next(err); }
+};
+
+// ─── Update status ────────────────────────────────────────────────────────────
+const updateComplaintStatus = async (req, res, next) => {
+  try {
+    const { status, adminNotes } = req.body;
+
+    const complaint = await Complaint.findByPk(req.params.id);
+    if (!complaint) return next(ApiError.notFound('Complaint not found'));
+
+    if (req.user.role === 'department_admin' && complaint.department !== req.user.department) {
+      return next(ApiError.forbidden());
+    }
+
+    const updatedTimeline = [
+      ...complaint.timeline,
+      { action: `Status updated to ${status}`, by: req.user.name, timestamp: new Date() }
+    ];
+
+    await complaint.update({
+      status,
+      adminNotes:  adminNotes ?? complaint.adminNotes,
+      timeline:    updatedTimeline
+    });
+
+    await sendStatusUpdateEmail(complaint.email, complaint.name, complaint.id, complaint.title, status);
+
+    req.io?.emit('complaint:updated', { id: complaint.id, status, title: complaint.title });
+
+    logger.info(`Complaint ${complaint.id} status → ${status} by ${req.user.id}`);
+
+    res.json({ success: true, message: 'Status updated successfully', data: { complaint } });
+  } catch (err) { next(err); }
+};
+
+// ─── Statistics ───────────────────────────────────────────────────────────────
+const getStatistics = async (req, res, next) => {
+  try {
+    const baseWhere = buildDeptWhere(req);
+
+    const [total, highPriority, pending, resolved, escalated, slaBreached] = await Promise.all([
+      Complaint.count({ where: baseWhere }),
+      Complaint.count({ where: { ...baseWhere, priority: 'High' } }),
+      Complaint.count({ where: { ...baseWhere, status: 'Pending' } }),
+      Complaint.count({ where: { ...baseWhere, status: 'Resolved' } }),
+      Complaint.count({ where: { ...baseWhere, status: 'Escalated' } }),
+      Complaint.count({ where: { ...baseWhere, slaBreached: true } })
+    ]);
+
+    const [byDepartmentRows, byStatusRows, byPriorityRows] = await Promise.all([
+      Complaint.findAll({ where: baseWhere, attributes: ['department', [fn('COUNT', col('id')), 'count']], group: ['department'], raw: true }),
+      Complaint.findAll({ where: baseWhere, attributes: ['status',     [fn('COUNT', col('id')), 'count']], group: ['status'],     raw: true }),
+      Complaint.findAll({ where: baseWhere, attributes: ['priority',   [fn('COUNT', col('id')), 'count']], group: ['priority'],   raw: true })
+    ]);
+
+    const recentUrgentRows = await Complaint.findAll({
+      where: { ...baseWhere, [Op.or]: [{ priority: 'High' }, { slaBreached: true }] },
+      order: [['createdAt', 'DESC']],
+      limit: 5, raw: true
+    });
+
+    const monthlyTrendRows = await Complaint.findAll({
+      where:      baseWhere,
+      attributes: [
+        [fn('EXTRACT', literal('"year" FROM "createdAt"')),  'year'],
+        [fn('EXTRACT', literal('"month" FROM "createdAt"')), 'month'],
+        [fn('COUNT', col('id')), 'count']
+      ],
+      group: [fn('EXTRACT', literal('"year" FROM "createdAt"')), fn('EXTRACT', literal('"month" FROM "createdAt"'))],
+      order: [[fn('EXTRACT', literal('"year" FROM "createdAt"')), 'ASC'], [fn('EXTRACT', literal('"month" FROM "createdAt"')), 'ASC']],
+      limit: 12, raw: true
+    });
+
+    res.json({
+      success: true,
+      data: {
+        total, highPriority, pending, resolved, escalated, slaBreached,
+        byDepartment: byDepartmentRows.map(r => ({ _id: r.department, count: parseInt(r.count) })),
+        byStatus:     byStatusRows.map(r     => ({ _id: r.status,     count: parseInt(r.count) })),
+        byPriority:   byPriorityRows.map(r   => ({ _id: r.priority,   count: parseInt(r.count) })),
+        recentUrgent: recentUrgentRows.map(withSLA),
+        monthlyTrend: monthlyTrendRows.map(r => ({
+          _id: { year: parseInt(r.year), month: parseInt(r.month) },
+          count: parseInt(r.count)
+        }))
+      }
+    });
+  } catch (err) { next(err); }
 };
 
 module.exports = {
-  createComplaint,
-  getUserComplaints,
-  getAllComplaints,
-  getComplaintById,
-  updateComplaintStatus,
-  getStatistics
+  createComplaint, getUserComplaints, getAllComplaints,
+  getComplaintById, updateComplaintStatus, getStatistics
 };

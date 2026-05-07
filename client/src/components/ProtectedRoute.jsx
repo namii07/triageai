@@ -1,20 +1,19 @@
-import { useContext } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, adminOnly = false }) => {
-  const { user, loading } = useContext(AuthContext);
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <div className="loading">Loading...</div>;
   }
 
   if (!user) {
-    return <Navigate to="/login" />;
+    return <Navigate to={adminOnly ? '/admin/login' : '/login'} replace />;
   }
 
-  if (adminOnly && !['department_admin', 'super_admin'].includes(user.role)) {
-    return <Navigate to="/citizen" />;
+  if (adminOnly && user.role !== 'super_admin') {
+    return <Navigate to="/citizen" replace />;
   }
 
   return children;

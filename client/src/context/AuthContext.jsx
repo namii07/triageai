@@ -1,58 +1,83 @@
-import { createContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { authAPI } from '../services/api';
 import { initSocket, disconnectSocket } from '../services/socket';
 
-export const AuthContext = createContext();
+const noopAsync = async () => {
+  throw new Error('AuthProvider not mounted');
+};
+
+const noop = () => {};
+
+export const AuthContext = createContext({
+  user: null,
+  loading: true,
+  login: noopAsync,
+  register: noopAsync,
+  logout: noop
+});
+
+export const useAuth = () => {
+  return useContext(AuthContext);
+};
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    try {
+      const userData = localStorage.getItem('user');
+      return userData ? JSON.parse(userData) : null;
+    } catch {
+      return null;
+    }
+  });
+  const loading = false;
 
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
-    
-    if (token && userData) {
-      setUser(JSON.parse(userData));
+    if (token) {
       initSocket(token);
     }
-    setLoading(false);
   }, []);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const response = await authAPI.login({ email, password });
-    const { token, user } = response.data;
-    
+    const payload = response.data.data || response.data;
+    const { token, user } = payload;
+
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     setUser(user);
     initSocket(token);
-    
-    return user;
-  };
 
-  const register = async (name, email, password) => {
+    return user;
+  }, []);
+
+  const register = useCallback(async (name, email, password) => {
     const response = await authAPI.register({ name, email, password });
-    const { token, user } = response.data;
-    
+    const payload = response.data.data || response.data;
+    const { token, user } = payload;
+
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     setUser(user);
     initSocket(token);
-    
-    return user;
-  };
 
-  const logout = () => {
+    return user;
+  }, []);
+
+  const logout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
     disconnectSocket();
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ user, login, register, logout, loading }),
+    [user, login, register, logout, loading]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+export default AuthContext;

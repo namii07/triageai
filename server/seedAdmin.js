@@ -1,42 +1,42 @@
 require('dotenv').config();
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const User = require('./models/User');
+const bcrypt        = require('bcryptjs');
+const { connectDB } = require('./config/db');
+const userRepo      = require('./repositories/userRepository');
 
-const createAdmin = async () => {
+const seed = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('Connected to MongoDB');
+    await connectDB();
 
-    // Delete ALL existing admin users to start fresh
-    await User.deleteMany({ email: { $in: ['admin@gov.in', 'infra@gov.in'] } });
-    console.log('Cleared old admin accounts');
+    const admins = [
+      {
+        name:       'Super Admin',
+        email:      'admin@gov.in',
+        password:   await bcrypt.hash('admin123', 12),
+        role:       'super_admin',
+        department: 'All'
+      },
+      {
+        name:       'Infrastructure Admin',
+        email:      'infra@gov.in',
+        password:   await bcrypt.hash('infra123', 12),
+        role:       'department_admin',
+        department: 'Infrastructure'
+      }
+    ];
 
-    const superAdmin = new User({
-      name: 'Super Admin',
-      email: 'admin@gov.in',
-      password: await bcrypt.hash('admin123', 10),
-      role: 'super_admin',
-      department: 'All'
-    });
-    await superAdmin.save();
-    console.log('Super Admin created: admin@gov.in / admin123');
+    for (const data of admins) {
+      const [, created] = await userRepo.upsert(data);
+      console.log(`${created ? 'Created' : 'Updated'}: ${data.email}`);
+    }
 
-    const deptAdmin = new User({
-      name: 'Infrastructure Admin',
-      email: 'infra@gov.in',
-      password: await bcrypt.hash('infra123', 10),
-      role: 'department_admin',
-      department: 'Infrastructure'
-    });
-    await deptAdmin.save();
-    console.log('Dept Admin created: infra@gov.in / infra123');
-
+    console.log('\nAdmin accounts ready:');
+    console.log('  Super Admin : admin@gov.in / admin123');
+    console.log('  Dept Admin  : infra@gov.in / infra123');
     process.exit(0);
-  } catch (error) {
-    console.error('Error:', error.message);
+  } catch (err) {
+    console.error('Seed error:', err.message);
     process.exit(1);
   }
 };
 
-createAdmin();
+seed();

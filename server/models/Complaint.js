@@ -1,82 +1,97 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
+const User = require('./User');
 
-const complaintSchema = new mongoose.Schema({
+const Complaint = sequelize.define('Complaint', {
+  id: {
+    type:         DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey:   true
+  },
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+    type:       DataTypes.UUID,
+    allowNull:  false,
+    references: { model: User, key: 'id' },
+    onDelete:   'CASCADE'
   },
   name: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(100),
+    allowNull: false
   },
   email: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(255),
+    allowNull: false
   },
   department: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(100),
+    allowNull: false
   },
   title: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(255),
+    allowNull: false
   },
   description: {
-    type: String,
-    required: true
+    type:      DataTypes.TEXT,
+    allowNull: false
   },
   location: {
-    type: String,
-    required: true
+    type:      DataTypes.STRING(255),
+    allowNull: false
   },
   category: {
-    type: String,
-    default: 'General'
+    type:         DataTypes.STRING(100),
+    defaultValue: 'General'
   },
   sentiment: {
-    type: String,
-    enum: ['positive', 'negative', 'neutral'],
-    default: 'neutral'
+    type:         DataTypes.ENUM('positive', 'negative', 'neutral'),
+    defaultValue: 'neutral'
   },
   priority: {
-    type: String,
-    enum: ['High', 'Medium', 'Low'],
-    default: 'Medium'
+    type:         DataTypes.ENUM('High', 'Medium', 'Low'),
+    defaultValue: 'Medium'
   },
   status: {
-    type: String,
-    enum: ['Pending', 'In Progress', 'Resolved', 'Rejected', 'Escalated'],
-    default: 'Pending'
+    type:         DataTypes.ENUM('Pending', 'In Progress', 'Resolved', 'Rejected', 'Escalated'),
+    defaultValue: 'Pending'
   },
   slaDeadline: {
-    type: Date,
-    required: true
+    type:      DataTypes.DATE,
+    allowNull: false
   },
   slaBreached: {
-    type: Boolean,
-    default: false
+    type:         DataTypes.BOOLEAN,
+    defaultValue: false
   },
   escalationLevel: {
-    type: Number,
-    default: 0
+    type:         DataTypes.INTEGER,
+    defaultValue: 0
   },
-  attachments: [{
-    url: String,
-    publicId: String,
-    filename: String
-  }],
+  attachments: {
+    type:         DataTypes.JSONB,
+    defaultValue: []
+  },
   adminNotes: {
-    type: String,
-    default: ''
+    type:         DataTypes.TEXT,
+    defaultValue: ''
   },
-  timeline: [{
-    action: String,
-    by: String,
-    timestamp: { type: Date, default: Date.now }
-  }]
+  timeline: {
+    type:         DataTypes.JSONB,
+    defaultValue: []
+  }
 }, {
-  timestamps: true
+  tableName:  'complaints',
+  timestamps: true,
+  indexes: [
+    { fields: ['userId'] },
+    { fields: ['department'] },
+    { fields: ['status'] },
+    { fields: ['priority'] },
+    { fields: ['slaBreached'] },
+    { fields: ['createdAt'] }
+  ]
 });
 
-module.exports = mongoose.model('Complaint', complaintSchema);
+Complaint.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+User.hasMany(Complaint,   { foreignKey: 'userId', as: 'complaints' });
+
+module.exports = Complaint;

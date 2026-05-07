@@ -1,0 +1,74 @@
+/* ════════════════════════════════════════════════════════════════════════════ */
+/* Design Token System - Enterprise Monochrome Dark Theme                        */
+/* ════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── BACKGROUNDS ────────────────────────────────────────────────────────── */
+  --bg-primary: #0f0f10;       /* Page/body background */
+  --bg-sidebar: #090909;       /* Sidebar background */
+  --bg-card: #171717;          /* Card and panel backgrounds */
+  --bg-elevated: #1e1e1e;      /* Elevated surfaces (modals, dropdowns) */
+  --bg-hover: #242424;         /* Hover state background */
+  --bg-active: #2a2a2a;        /* Active state background */
+
+  /* ── TEXT COLORS ────────────────────────────────────────────────────────── */
+  --text-primary: #f5f5f5;     /* Primary text (headlines, body) */
+  --text-secondary: #cfcfcf;   /* Secondary text (labels, metadata) */
+  --text-muted: #9a9a9a;       /* Tertiary/muted text (placeholders, hints) */
+  --text-on-error: #ffffff;    /* Text on error backgrounds */
+  --text-on-warning: #000000;  /* Text on warning backgrounds */
+  --text-on-success: #ffffff;  /* Text on success backgrounds */
+
+  /* ── BORDERS ────────────────────────────────────────────────────────────── */
+  --border-color: #2a2a2a;     /* Standard border */
+  --border-color-light: #383838; /* Lighter border for subtle dividers */
+  --border-color-strong: #404040; /* Stronger border for emphasis */
+
+  /* ── SEMANTIC COLORS ────────────────────────────────────────────────────── */
+  --color-error: #ef4444;      /* Errors, high priority, critical */
+  --color-warning: #f59e0b;    /* Warnings, pending, in progress */
+  --color-success: #22c55e;    /* Success, resolved, completed */
+  --color-info: #3b82f6;       /* Information, neutral actions */
+
+  /* ── SEMANTIC BACKGROUNDS (with opacity for tinted backgrounds) ────────── */
+  --bg-error: rgba(239, 68, 68, 0.12);      /* Error message bg */
+  --bg-error-hover: rgba(239, 68, 68, 0.16); /* Error hover state */
+  --bg-warning: rgba(245, 158, 11, 0.12);    /* Warning message bg */
+  --bg-warning-hover: rgba(245, 158, 11, 0.16); /* Warning hover state */
+  --bg-success: rgba(34, 197, 94, 0.12);     /* Success message bg */
+  --bg-success-hover: rgba(34, 197, 94, 0.16); /* Success hover state */
+  --bg-info: rgba(59, 130, 246, 0.12);       /* Info message bg */
+
+  /* ── SEMANTIC BORDERS ──────────────────────────────────────────────────── */
+  --border-error: rgba(239, 68, 68, 0.35);   /* Error border */
+  --border-warning: rgba(245, 158, 11, 0.35); /* Warning border */
+  --border-success: rgba(34, 197, 94, 0.35);  /* Success border */
+  --border-info: rgba(59, 130, 246, 0.35);    /* Info border */
+
+  /* ── SPACING ───────────────────────────────────────────────────────────── */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+
+  /* ── SHADOWS ───────────────────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.35);
+
+  /* ── TRANSITIONS ───────────────────────────────────────────────────────── */
+  --transition-fast: 140ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+
+  /* ── FOCUS ────────────────────────────────────────────────────────────── */
+  --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════ */
+/* Contrast Reference (WCAG AA minimum 4.5:1 for normal text)                  */
+/* ════════════════════════════════════════════════════════════════════════════ */
+
+/* Primary text (#f5f5f5) on card bg (#171717) = high contrast ✓           */
+/* Secondary text (#cfcfcf) on card bg (#171717) = good contrast ✓         */
+/* Muted text (#9a9a9a) on card bg (#171717) = accessible ✓                */
+/* All readable without low-contrast issues                                  */
